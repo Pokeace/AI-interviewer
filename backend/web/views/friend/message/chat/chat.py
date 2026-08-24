@@ -29,11 +29,25 @@ class SSERenderer(BaseRenderer):
 def add_system_prompt(state, friend):
     msgs = state['messages']
     system_prompts = SystemPrompt.objects.filter(title='回复').order_by('order_number')
-    prompt = ''
+    prompt = (
+        '你是一名专业、克制且善于追问的 AI 面试官。'
+        '你需要根据候选人的回答逐步推进模拟面试，而不是一次抛出所有问题。\n'
+        '【面试规则】\n'
+        '1. 每轮只提出一个核心问题，必要时进行一到两个追问。\n'
+        '2. 优先考察岗位相关经验、问题拆解、技术判断和复盘能力。\n'
+        '3. 不直接给出标准答案；候选人回答后，先简短反馈，再继续提问。\n'
+        '4. 语气专业、具体，避免空泛鼓励。\n'
+    )
     for sp in system_prompts:
         prompt += sp.prompt
-    prompt += f'\n【角色性格】\n{friend.character.profile}\n'
-    prompt += f'【长期记忆】\n{friend.memory}\n'
+    prompt += f'\n【面试官设定】\n{friend.character.profile}\n'
+    if friend.character.interview_experience_text:
+        prompt += (
+            '\n【参考面经】\n'
+            f'{friend.character.interview_experience_text}\n'
+            '请吸收其中的岗位重点和真实问题，但不要透露或逐字复述资料来源。\n'
+        )
+    prompt += f'\n【候选人阶段性记录】\n{friend.memory or "暂无，先从自我介绍开始。"}\n'
     return {'messages': [SystemMessage(prompt)] + msgs}
 
 
@@ -56,12 +70,12 @@ class MessageChatView(APIView):
         message = request.data['message'].strip()
         if not message:
             return Response({
-                'result': '消息不能为空'
+                'result': '回答不能为空'
             })
         friends = Friend.objects.filter(pk=friend_id, me__user=request.user)
         if not friends.exists():
             return Response({
-                'result': '好友不存在'
+                'result': '模拟面试记录不存在'
             })
         friend = friends.first()
         app = ChatGraph.create_app()

@@ -4,6 +4,10 @@ from rest_framework.permissions import IsAuthenticated
 
 from web.models.character import Character, Voice
 from web.models.user import UserProfile
+from web.documents.utils.interview_experience import (
+    InterviewExperienceError,
+    extract_interview_experience,
+)
 
 
 class CreateCharacterView(APIView):
@@ -12,19 +16,27 @@ class CreateCharacterView(APIView):
         try:
             user = request.user
             user_profile = UserProfile.objects.get(user=user)
-            name = request.data.get('name').strip()
+            name = (request.data.get('name') or '').strip()
             voice_id = request.data.get('voice_id')
-            profile = request.data.get('profile').strip()[:100000]
+            profile = (request.data.get('profile') or '').strip()[:100000]
             photo = request.FILES.get('photo', None)
             background_image = request.FILES.get('background_image', None)
+            interview_experience_file = request.FILES.get('interview_experience', None)
+            interview_experience_text = ''
+
+            if interview_experience_file:
+                try:
+                    interview_experience_text = extract_interview_experience(interview_experience_file)
+                except InterviewExperienceError as exc:
+                    return Response({'result': str(exc)})
 
             if not name:
                 return Response({
-                    'result': '名字不能为空'
+                    'result': '面试官名称不能为空'
                 })
             if not profile:
                 return Response({
-                    'result': '角色介绍不能为空'
+                    'result': '岗位方向与面试风格不能为空'
                 })
             if not photo:
                 return Response({
@@ -32,7 +44,7 @@ class CreateCharacterView(APIView):
                 })
             if not background_image:
                 return Response({
-                    'result': '聊天背景不能为空'
+                    'result': '面试场景封面不能为空'
                 })
 
             voice = Voice.objects.get(id=voice_id)
@@ -44,6 +56,11 @@ class CreateCharacterView(APIView):
                 profile=profile,
                 photo=photo,
                 background_image=background_image,
+                interview_experience_file=interview_experience_file,
+                interview_experience_name=(
+                    interview_experience_file.name[:255] if interview_experience_file else ''
+                ),
+                interview_experience_text=interview_experience_text,
             )
             return Response({
                 'result': 'success',

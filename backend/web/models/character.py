@@ -18,6 +18,12 @@ def background_image_upload_to(instance, filename):
     return f'character/background_images/{instance.author.user_id}_{filename}'
 
 
+def interview_experience_upload_to(instance, filename):
+    ext = filename.rsplit('.', 1)[-1].lower()
+    filename = f'{uuid.uuid4().hex[:10]}.{ext}'
+    return f'character/interview_experiences/{instance.author.user_id}_{filename}'
+
+
 class Voice(models.Model):
     name = models.CharField(max_length=100)
     voice_id = models.CharField(max_length=100)
@@ -34,6 +40,13 @@ class Character(models.Model):
     voice = models.ForeignKey(Voice, default=None, on_delete=models.CASCADE, blank=True, null=True)
     profile = models.TextField(max_length=100000)
     background_image = models.ImageField(upload_to=background_image_upload_to)
+    interview_experience_file = models.FileField(
+        upload_to=interview_experience_upload_to,
+        blank=True,
+        null=True,
+    )
+    interview_experience_name = models.CharField(max_length=255, blank=True, default='')
+    interview_experience_text = models.TextField(max_length=50000, blank=True, default='')
     create_time = models.DateTimeField(default=now)
     update_time = models.DateTimeField(default=now)
 

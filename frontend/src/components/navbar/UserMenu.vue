@@ -30,45 +30,140 @@ async function handleLogout() {
 
 <template>
   <div class="dropdown dropdown-end">
-    <div tabindex="0" role="button" class="avatar btn btn-circle w-8 h-8 mr-6">
-      <div class="w-8 rounded-full">
-        <img :src="user.photo" alt="">
-      </div>
+    <div tabindex="0" role="button" class="user-trigger" aria-label="打开账户菜单">
+      <img :src="user.photo" alt="">
+      <span class="user-presence"></span>
     </div>
-    <ul tabindex="-1" class="dropdown-content menu bg-base-100 rounded-box z-1 w-48 p-2 shadow-lg">
+    <ul tabindex="-1" class="account-menu dropdown-content menu z-50">
+      <li class="account-summary">
+        <RouterLink @click="closeMenu" :to="{name: 'user-space-index', params: {user_id: user.id}}">
+          <img :src="user.photo" alt="">
+          <span>
+            <strong>{{ user.username }}</strong>
+            <small class="utility-type">Candidate profile</small>
+          </span>
+        </RouterLink>
+      </li>
       <li>
         <RouterLink @click="closeMenu" :to="{name: 'user-space-index', params: {user_id: user.id}}">
-          <div class="avatar">
-            <div class="w-10 rounded-full">
-              <img :src="user.photo" alt="">
-            </div>
-          </div>
-          <span class="text-base font-bold line-clamp-1 break-all">{{ user.username }}</span>
-        </RouterLink>
-      </li>
-      <li>
-        <RouterLink @click="closeMenu" :to="{name: 'user-space-index', params: {user_id: user.id}}" class="text-sm font-bold py-3">
           <UserSpaceIndex />
-          个人空间
+          我的面试官
         </RouterLink>
       </li>
       <li>
-        <RouterLink @click="closeMenu" :to="{name: 'user-profile-index'}" class="text-sm font-bold py-3">
+        <RouterLink @click="closeMenu" :to="{name: 'user-profile-index'}">
           <UserProfileIcon />
-          编辑资料
+          个人资料
         </RouterLink>
       </li>
-      <li></li>
+      <li class="menu-divider"></li>
       <li>
-        <a @click="handleLogout" class="text-sm font-bold py-3">
+        <button @click="handleLogout" class="logout-button">
           <UserLogoutIcon />
           退出登录
-        </a>
+        </button>
       </li>
     </ul>
   </div>
 </template>
 
 <style scoped>
+.user-trigger {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  overflow: visible;
+  border: 2px solid white;
+  border-radius: 12px;
+  background: #e8edf6;
+  padding: 0;
+  box-shadow: 0 6px 18px rgba(16, 24, 40, 0.12);
+  cursor: pointer;
+}
 
+.user-trigger img {
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.user-presence {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: #15a675;
+}
+
+.account-menu {
+  width: 232px;
+  margin-top: 12px;
+  border: 1px solid #dce3ee;
+  border-radius: 15px;
+  background: white;
+  padding: 8px;
+  box-shadow: 0 24px 60px rgba(16, 24, 40, 0.16);
+}
+
+.account-menu :deep(a),
+.account-menu button {
+  min-height: 44px;
+  border-radius: 10px;
+  color: #344054;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.account-summary :deep(a) {
+  display: grid;
+  grid-template-columns: 42px 1fr;
+  gap: 10px;
+  min-height: 64px;
+  background: #f7f9fc;
+}
+
+.account-summary img {
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  object-fit: cover;
+}
+
+.account-summary strong,
+.account-summary small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-summary small {
+  margin-top: 3px;
+  color: #98a2b3;
+  font-size: 9px;
+}
+
+.menu-divider {
+  height: 1px;
+  min-height: 1px;
+  margin: 5px 8px;
+  background: #edf0f5;
+}
+
+.logout-button {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.logout-button:hover {
+  color: #c43232;
+  background: #fff3f3;
+}
 </style>

@@ -30,10 +30,11 @@ class GetOrCreateFriendView(APIView):
                         'profile': character.profile,
                         'photo': character.photo.url,
                         'background_image': character.background_image.url,
+                        'has_interview_experience': bool(character.interview_experience_text),
                         'author': {
                             'user_id': author.user_id,
                             'username': author.user.username,
-                            'photo': author.photo.url,
+                            'photo': author.photo_url,
                         }
                     }
                 }

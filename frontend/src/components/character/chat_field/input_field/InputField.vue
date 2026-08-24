@@ -12,177 +12,132 @@ const message = ref('')
 let processId = 0
 const showMic = ref(false)
 
-let mediaSource = null;
-let sourceBuffer = null;
-let audioPlayer = new Audio(); // 全局播放器实例
-let audioQueue = [];           // 待写入 Buffer 的二进制队列
-let isUpdating = false;        // Buffer 是否正在写入
+let mediaSource = null
+let sourceBuffer = null
+let audioPlayer = new Audio()
+let audioQueue = []
+let isUpdating = false
 
 const initAudioStream = () => {
-    audioPlayer.pause();
-    audioQueue = [];
-    isUpdating = false;
-
-    mediaSource = new MediaSource();
-    audioPlayer.src = URL.createObjectURL(mediaSource);
-
-    mediaSource.addEventListener('sourceopen', () => {
-        try {
-            sourceBuffer = mediaSource.addSourceBuffer('audio/mpeg');
-            sourceBuffer.addEventListener('updateend', () => {
-                isUpdating = false;
-                processQueue();
-            });
-        } catch (e) {
-            console.error("MSE AddSourceBuffer Error:", e);
-        }
-    });
-
-    audioPlayer.play().catch(e => console.error("等待用户交互以播放音频"));
-};
-
-const processQueue = () => {
-    if (isUpdating || audioQueue.length === 0 || !sourceBuffer || sourceBuffer.updating) {
-        return;
-    }
-
-    isUpdating = true;
-    const chunk = audioQueue.shift();
+  audioPlayer.pause()
+  audioQueue = []
+  isUpdating = false
+  mediaSource = new MediaSource()
+  audioPlayer.src = URL.createObjectURL(mediaSource)
+  mediaSource.addEventListener('sourceopen', () => {
     try {
-        sourceBuffer.appendBuffer(chunk);
+      sourceBuffer = mediaSource.addSourceBuffer('audio/mpeg')
+      sourceBuffer.addEventListener('updateend', () => {
+        isUpdating = false
+        processQueue()
+      })
     } catch (e) {
-        console.error("SourceBuffer Append Error:", e);
-        isUpdating = false;
+      console.error('MSE AddSourceBuffer Error:', e)
     }
-};
-
-const stopAudio = () => {
-    audioPlayer.pause();
-    audioQueue = [];
-    isUpdating = false;
-
-    if (mediaSource) {
-        if (mediaSource.readyState === 'open') {
-            try {
-                mediaSource.endOfStream();
-            } catch (e) {
-            }
-        }
-        mediaSource = null;
-    }
-
-    if (audioPlayer.src) {
-        URL.revokeObjectURL(audioPlayer.src);
-        audioPlayer.src = '';
-    }
-};
-
-const handleAudioChunk = (base64Data) => {  // 将语音片段添加到播放器队列中
-    try {
-        const binaryString = atob(base64Data);
-        const len = binaryString.length;
-        const bytes = new Uint8Array(len);
-        for (let i = 0; i < len; i++) {
-            bytes[i] = binaryString.charCodeAt(i);
-        }
-
-        audioQueue.push(bytes);
-        processQueue();
-    } catch (e) {
-        console.error("Base64 Decode Error:", e);
-    }
-};
-
-onUnmounted(() => {
-    audioPlayer.pause();
-    audioPlayer.src = '';
-});
-
-function focus() {
-  inputRef.value.focus()
+  })
+  audioPlayer.play().catch(() => console.error('等待用户交互以播放音频'))
 }
 
-async function handleSend(event, audio_msg) {
-  let content
-  if (audio_msg) {
-    content = audio_msg.trim()
-  } else {
-    content = message.value.trim()
+const processQueue = () => {
+  if (isUpdating || audioQueue.length === 0 || !sourceBuffer || sourceBuffer.updating) return
+  isUpdating = true
+  try {
+    sourceBuffer.appendBuffer(audioQueue.shift())
+  } catch (e) {
+    console.error('SourceBuffer Append Error:', e)
+    isUpdating = false
   }
+}
+
+const stopAudio = () => {
+  audioPlayer.pause()
+  audioQueue = []
+  isUpdating = false
+  if (mediaSource?.readyState === 'open') {
+    try { mediaSource.endOfStream() } catch (e) {}
+  }
+  mediaSource = null
+  if (audioPlayer.src) {
+    URL.revokeObjectURL(audioPlayer.src)
+    audioPlayer.src = ''
+  }
+}
+
+const handleAudioChunk = base64Data => {
+  try {
+    const binaryString = atob(base64Data)
+    const bytes = new Uint8Array(binaryString.length)
+    for (let i = 0; i < binaryString.length; i++) bytes[i] = binaryString.charCodeAt(i)
+    audioQueue.push(bytes)
+    processQueue()
+  } catch (e) {
+    console.error('Base64 Decode Error:', e)
+  }
+}
+
+onUnmounted(() => stopAudio())
+
+function focus() {
+  inputRef.value?.focus()
+}
+
+async function handleSend(event, audioMessage) {
+  const content = (audioMessage ?? message.value).trim()
   if (!content) return
-
   initAudioStream()
-
-  const curId = ++ processId
+  const curId = ++processId
   message.value = ''
-
-  emit('pushBackMessage', {role: 'user', content: content, id: crypto.randomUUID()})
+  emit('pushBackMessage', {role: 'user', content, id: crypto.randomUUID()})
   emit('pushBackMessage', {role: 'ai', content: '', id: crypto.randomUUID()})
-
   try {
     await streamApi('/api/friend/message/chat/', {
-      body: {
-        friend_id: props.friendId,
-        message: content,
-      },
-      onmessage(data, isDone) {
+      body: {friend_id: props.friendId, message: content},
+      onmessage(data) {
         if (curId !== processId) return
-
-        if (data.content) {
-          emit('addToLastMessage', data.content)
-        }
-        if (data.audio) {
-          handleAudioChunk(data.audio)
-        }
+        if (data.content) emit('addToLastMessage', data.content)
+        if (data.audio) handleAudioChunk(data.audio)
       },
-      onerror(err) {
-      },
+      onerror() {},
     })
-  } catch (err) {
-  }
+  } catch (err) {}
 }
 
 function close() {
-  ++ processId
+  ++processId
   showMic.value = false
   stopAudio()
 }
 
 function handleStop() {
-  ++ processId
+  ++processId
   stopAudio()
 }
 
-defineExpose({
-  focus,
-  close,
-})
+defineExpose({focus, close})
 </script>
 
 <template>
-  <form v-if="!showMic" @submit.prevent="handleSend" class="absolute bottom-4 left-2 h-12 w-86 flex items-center">
-    <input
-        ref="input-ref"
-        v-model="message"
-        class="input bg-black/30 backdrop-blur-sm text-white text-base w-full h-full rounded-2xl pr-20"
-        type="text"
-        placeholder="文本输入..."
-    >
-    <div @click="handleSend" class="absolute right-2 w-8 h-8 flex justify-center items-center cursor-pointer">
-      <SendIcon />
-    </div>
-    <div @click="showMic = true" class="absolute right-10 w-8 h-8 flex justify-center items-center cursor-pointer">
-      <MicIcon />
+  <form v-if="!showMic" @submit.prevent="handleSend" class="answer-composer">
+    <div class="composer-label"><span>回答区</span><small>Enter 发送</small></div>
+    <div class="composer-row">
+      <input ref="input-ref" v-model="message" type="text" placeholder="输入你的回答，例如：我会先从项目背景说起……">
+      <button type="button" class="composer-action voice-action" @click="showMic = true" aria-label="切换到语音回答"><MicIcon /></button>
+      <button type="submit" class="composer-action send-action" aria-label="发送回答"><SendIcon /></button>
     </div>
   </form>
-  <Microphone
-      v-else
-      @close="showMic = false"
-      @send="handleSend"
-      @stop="handleStop"
-  />
+  <Microphone v-else @close="showMic = false" @send="handleSend" @stop="handleStop" />
 </template>
 
 <style scoped>
-
+.answer-composer { flex: 0 0 auto; border-top: 1px solid #e5eaf2; background: white; padding: 13px 20px 18px; }
+.composer-label { display: flex; justify-content: space-between; margin: 0 2px 8px; color: #475467; font-size: 10px; font-weight: 800; }
+.composer-label small { color: #98a2b3; font: 400 9px/1 Consolas, monospace; }
+.composer-row { display: grid; grid-template-columns: minmax(0, 1fr) 42px 42px; gap: 8px; }
+.composer-row input { min-width: 0; height: 46px; border: 1px solid #dce3ee; border-radius: 11px; outline: none; background: #f8fafc; padding: 0 14px; color: #111827; font-size: 12px; }
+.composer-row input:focus { border-color: #2457f5; background: white; box-shadow: 0 0 0 4px rgba(36, 87, 245, 0.08); }
+.composer-action { display: grid; place-items: center; border: 0; border-radius: 11px; cursor: pointer; }
+.voice-action { background: #eaf0ff; }
+.send-action { background: #2457f5; box-shadow: 0 8px 17px rgba(36, 87, 245, 0.2); }
+.voice-action :deep(svg) { color: #2457f5; }
+@media (max-width: 780px) { .answer-composer { padding: 10px 12px 12px; } .composer-label small { display: none; } }
 </style>

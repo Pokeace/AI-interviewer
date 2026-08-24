@@ -29,6 +29,8 @@ class GetSingleCharacterView(APIView):
                     'photo': character.photo.url,
                     'background_image': character.background_image.url,
                     'voice_id': character.voice.id,
+                    'interview_experience_name': character.interview_experience_name,
+                    'has_interview_experience': bool(character.interview_experience_text),
                 },
                 'voices': voices,
             })

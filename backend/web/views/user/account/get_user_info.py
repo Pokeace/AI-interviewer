@@ -15,7 +15,7 @@ class GetUserInfoView(APIView):
                 'result': 'success',
                 'user_id': user.id,
                 'username': user.username,
-                'photo': user_profile.photo.url,
+                'photo': user_profile.photo_url,
                 'profile': user_profile.profile,
             })
         except:

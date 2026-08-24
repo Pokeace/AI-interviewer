@@ -1,4 +1,5 @@
 from django.contrib.auth import authenticate
+from django.conf import settings
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -24,7 +25,7 @@ class LoginView(APIView):
                     'access': str(refresh.access_token),
                     'user_id': user.id,
                     'username': user.username,
-                    'photo': user_profile.photo.url,  # 必须加url！！！
+                    'photo': user_profile.photo_url,
                     'profile': user_profile.profile,
                 })
                 response.set_cookie(
@@ -32,7 +33,7 @@ class LoginView(APIView):
                     value=str(refresh),
                     httponly=True,
                     samesite='Lax',
-                    secure=True,
+                    secure=not settings.DEBUG,
                     max_age=86400 * 7,
                 )
                 return response

@@ -1,10 +1,11 @@
 __pycache__/
 *.py[cod]
+.venv/
 .idea/
 db.sqlite3
 media/
 staticfiles/
-static/
+/backend/static/
 *.env
 backend/web/documents/data.txt
 backend/web/documents/lancedb_storage/

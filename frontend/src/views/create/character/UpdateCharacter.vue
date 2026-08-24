@@ -9,6 +9,7 @@ import api from "@/js/http/api.js";
 import {useRoute, useRouter} from "vue-router";
 import {useUserStore} from "@/stores/user.js";
 import Voice from "@/views/create/character/components/Voice.vue";
+import ExperienceUpload from "@/views/create/character/components/ExperienceUpload.vue";
 
 const user = useUserStore()
 const router = useRouter()
@@ -41,6 +42,7 @@ const nameRef = useTemplateRef('name-ref')
 const voiceRef = useTemplateRef('voice-ref')
 const profileRef = useTemplateRef('profile-ref')
 const backgroundImageRef = useTemplateRef('background-image-ref')
+const experienceRef = useTemplateRef('experience-ref')
 const errorMessage = ref('')
 
 async function handleUpdate() {
@@ -49,18 +51,20 @@ async function handleUpdate() {
   const voice = voiceRef.value.myVoice
   const profile = profileRef.value.myProfile?.trim()
   const backgroundImage = backgroundImageRef.value.myBackgroundImage
+  const interviewExperience = experienceRef.value.myFile
+  const removeInterviewExperience = experienceRef.value.shouldRemove
 
   errorMessage.value = ''
   if (!photo) {
-    errorMessage.value = '头像不能为空'
+    errorMessage.value = '请上传面试官头像'
   } else if (!name) {
-    errorMessage.value = '名字不能为空'
+    errorMessage.value = '请填写面试官名称'
   } else if (!voice) {
-    errorMessage.value = '音色不能为空'
+    errorMessage.value = '请选择面试语音'
   } else if (!profile) {
-    errorMessage.value = '角色介绍不能为空'
+    errorMessage.value = '请填写岗位方向与面试风格'
   } else if (!backgroundImage) {
-    errorMessage.value = '聊天背景不能为空'
+    errorMessage.value = '请上传面试场景封面'
   } else {
     const formData = new FormData()
     formData.append('character_id', characterId)
@@ -74,6 +78,12 @@ async function handleUpdate() {
 
     if (backgroundImage !== character.value.background_image) {
       formData.append('background_image', base64ToFile(backgroundImage, 'background_image.png'))
+    }
+
+    if (interviewExperience) {
+      formData.append('interview_experience', interviewExperience)
+    } else if (removeInterviewExperience) {
+      formData.append('remove_interview_experience', 'true')
     }
 
     try {
@@ -90,32 +100,65 @@ async function handleUpdate() {
         errorMessage.value = data.result
       }
     } catch (err) {
+      errorMessage.value = err.response?.data?.result || '更新失败，请检查网络后重试'
     }
   }
 }
 </script>
 
 <template>
-  <div v-if="character" class="flex justify-center">
-    <div class="card w-120 bg-base-200 shadow-sm mt-16">
-      <div class="card-body">
-        <h3 class="text-lg font-bold my-4">更新角色</h3>
-        <Photo ref="photo-ref" :photo="character.photo" />
-        <Name ref="name-ref" :name="character.name" />
-        <Voice ref="voice-ref" :voices="voices" :curVoiceId="curVoiceId" />
-        <Profile ref="profile-ref" :profile="character.profile" />
-        <BackgroundImage ref="background-image-ref" :backgroundImage="character.background_image" />
-
-        <p v-if="errorMessage" class="text-sm text-red-500">{{ errorMessage }}</p>
-
-        <div class="flex justify-center">
-          <button @click="handleUpdate" class="btn btn-neutral w-60 mt-2">更新</button>
-        </div>
+  <div v-if="character" class="builder-page page-wrap">
+    <header class="builder-heading">
+      <div>
+        <div class="eyebrow">Refine interviewer</div>
+        <h1 class="display-type">更新 AI 面试官</h1>
       </div>
+      <p>调整岗位设定、语音与参考面经。新的配置会在下一轮模拟面试中立即生效。</p>
+    </header>
+
+    <div class="builder-layout">
+      <aside class="builder-guide">
+        <div class="guide-sticky">
+          <span class="utility-type">Configuration status</span>
+          <ol>
+            <li class="is-active"><b>01</b><span><strong>身份信息</strong><small>当前配置可随时更新</small></span></li>
+            <li class="is-active"><b>02</b><span><strong>面经资料</strong><small>{{ character.has_interview_experience ? '已配置参考面经' : '尚未上传面经' }}</small></span></li>
+            <li><b>03</b><span><strong>开始训练</strong><small>保存后立即应用</small></span></li>
+          </ol>
+          <div class="guide-note"><span></span>替换面经后，旧文件会被移除，后续问题将使用新资料。</div>
+        </div>
+      </aside>
+
+      <form class="builder-form" @submit.prevent="handleUpdate">
+        <section class="form-section">
+          <div class="section-index utility-type">01 · Identity</div>
+          <h2 class="display-type">面试官身份</h2>
+          <div class="section-grid">
+            <Photo ref="photo-ref" :photo="character.photo" />
+            <Name ref="name-ref" :name="character.name" />
+          </div>
+          <Profile ref="profile-ref" :profile="character.profile" />
+        </section>
+
+        <section class="form-section">
+          <div class="section-index utility-type">02 · Interview setup</div>
+          <h2 class="display-type">面试场景配置</h2>
+          <Voice ref="voice-ref" :voices="voices" :curVoiceId="curVoiceId" />
+          <BackgroundImage ref="background-image-ref" :backgroundImage="character.background_image" />
+          <ExperienceUpload ref="experience-ref" :existingName="character.interview_experience_name" />
+        </section>
+
+        <div class="form-footer">
+          <p v-if="errorMessage" class="form-error">{{ errorMessage }}</p>
+          <button type="submit" class="primary-action">保存面试官配置 <span>→</span></button>
+        </div>
+      </form>
     </div>
   </div>
 </template>
 
 <style scoped>
-
+.guide-sticky li.is-active + li.is-active {
+  opacity: 1;
+}
 </style>

@@ -14,10 +14,11 @@ defineExpose({
 </script>
 
 <template>
-  <fieldset class="fieldset">
-    <label class="label text-base">名字</label>
-    <input v-model="myName" type="text" class="input w-108">
-  </fieldset>
+  <label class="form-field">
+    <span class="form-label">面试官名称</span>
+    <input v-model="myName" type="text" class="form-control" placeholder="例如：资深 Java 技术面试官">
+    <span class="form-hint">使用清晰的岗位或面试方向，方便候选人快速识别。</span>
+  </label>
 </template>
 
 <style scoped>

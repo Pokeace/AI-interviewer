@@ -75,8 +75,16 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="flex flex-col items-center mb-12">
-    <div class="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-9 mt-12 justify-items-center w-full px-9">
+  <div class="session-page page-wrap">
+    <header class="session-heading">
+      <div>
+        <div class="eyebrow">Interview sessions</div>
+        <h1 class="display-type">我的模拟面试</h1>
+      </div>
+      <p>继续此前的面试上下文，AI 面试官会保留阶段性记录并延续追问。</p>
+    </header>
+
+    <div v-if="friends.length" class="session-grid">
       <Character
         v-for="friend in friends"
         :key="friend.id"
@@ -87,12 +95,104 @@ onBeforeUnmount(() => {
       />
     </div>
 
-    <div ref="sentinel-ref" class="h-2 mt-8"></div>
-    <div v-if="isLoading" class="text-gray-500 mt-4">加载中...</div>
-    <div v-else-if="!hasFriends" class="text-gray-500 mt-4">没有更多聊天了</div>
+    <div v-else-if="!isLoading" class="session-empty">
+      <span class="utility-type">No active session</span>
+      <h2 class="display-type">还没有进行中的模拟面试</h2>
+      <p>从面试官广场选择一个岗位方向，开始第一轮问答。</p>
+      <RouterLink :to="{name: 'homepage-index'}" class="primary-action">选择面试官</RouterLink>
+    </div>
+
+    <div ref="sentinel-ref" class="sentinel"></div>
+    <div v-if="isLoading" class="session-status">正在加载面试记录...</div>
+    <div v-else-if="!hasFriends && friends.length" class="session-status utility-type">All sessions loaded</div>
   </div>
 </template>
 
 <style scoped>
+.session-page {
+  padding: 54px 0 90px;
+}
 
+.session-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 40px;
+  border-bottom: 1px solid #dce3ee;
+  padding-bottom: 28px;
+}
+
+.session-heading h1 {
+  margin: 13px 0 0;
+  font-size: clamp(42px, 5vw, 64px);
+}
+
+.session-heading > p {
+  max-width: 440px;
+  margin: 0;
+  color: #667085;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.session-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 24px;
+  margin-top: 36px;
+}
+
+.session-empty {
+  display: flex;
+  min-height: 400px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.session-empty > span {
+  color: #2457f5;
+  font-size: 9px;
+}
+
+.session-empty h2 {
+  margin: 14px 0 8px;
+  font-size: 32px;
+}
+
+.session-empty p {
+  margin: 0 0 22px;
+  color: #667085;
+}
+
+.session-empty a {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.sentinel {
+  height: 2px;
+}
+
+.session-status {
+  min-height: 70px;
+  color: #98a2b3;
+  padding-top: 24px;
+  text-align: center;
+  font-size: 11px;
+}
+
+@media (max-width: 700px) {
+  .session-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .session-grid {
+    grid-template-columns: 1fr;
+  }
+}
 </style>

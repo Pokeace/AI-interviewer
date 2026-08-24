@@ -91,9 +91,16 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="flex flex-col items-center mb-12">
+  <div class="workspace-page page-wrap">
     <UserInfoField :userProfile="userProfile" />
-    <div class="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-9 mt-12 justify-items-center w-full px-9">
+    <div class="workspace-heading">
+      <div>
+        <span class="utility-type">Interviewer workspace</span>
+        <h2 class="display-type">已配置的面试官</h2>
+      </div>
+      <RouterLink :to="{name: 'create-index'}" class="primary-action">创建新面试官</RouterLink>
+    </div>
+    <div class="workspace-grid">
       <Character
         v-for="character in characters"
         :key="character.id"
@@ -102,12 +109,70 @@ onBeforeUnmount(() => {
         @remove="removeCharacter"
       />
     </div>
-    <div ref="sentinel-ref" class="h-2 mt-8"></div>
-    <div v-if="isLoading" class="text-gray-500 mt-4">加载中...</div>
-    <div v-else-if="!hasCharacters" class="text-gray-500 mt-4">没有更多角色了</div>
+    <div ref="sentinel-ref" class="sentinel"></div>
+    <div v-if="isLoading" class="workspace-status">正在加载面试官...</div>
+    <div v-else-if="!hasCharacters" class="workspace-status utility-type">All interviewers loaded</div>
   </div>
 </template>
 
 <style scoped>
+.workspace-page {
+  padding: 46px 0 90px;
+}
 
+.workspace-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  margin-top: 50px;
+  border-top: 1px solid #dce3ee;
+  padding-top: 28px;
+}
+
+.workspace-heading span {
+  color: #2457f5;
+  font-size: 9px;
+}
+
+.workspace-heading h2 {
+  margin: 11px 0 0;
+  font-size: 36px;
+}
+
+.workspace-heading a {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.workspace-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 24px;
+  margin-top: 28px;
+}
+
+.sentinel {
+  height: 2px;
+}
+
+.workspace-status {
+  min-height: 60px;
+  color: #98a2b3;
+  padding-top: 24px;
+  text-align: center;
+  font-size: 10px;
+}
+
+@media (max-width: 650px) {
+  .workspace-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .workspace-grid {
+    grid-template-columns: 1fr;
+  }
+}
 </style>

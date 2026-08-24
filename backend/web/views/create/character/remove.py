@@ -14,6 +14,7 @@ class RemoveCharacterView(APIView):
             character = Character.objects.get(pk=character_id, author__user=request.user)
             remove_old_photo(character.photo)
             remove_old_photo(character.background_image)
+            remove_old_photo(character.interview_experience_file)
             character.delete()
             return Response({
                 'result': 'success',

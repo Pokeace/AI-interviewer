@@ -14,12 +14,21 @@ defineExpose({
 </script>
 
 <template>
-  <fieldset class="fieldset">
-    <label class="label text-base">角色介绍</label>
-    <textarea v-model="myProfile" rows="6" class="textarea w-108"></textarea>
-  </fieldset>
+  <label class="form-field">
+    <span class="form-label">岗位方向与面试风格</span>
+    <textarea
+      v-model="myProfile"
+      rows="6"
+      class="form-control profile-input"
+      placeholder="描述岗位级别、技术方向、提问风格和重点考察能力..."
+    ></textarea>
+    <span class="form-hint">这段设定会成为 AI 面试官的基础行为准则。</span>
+  </label>
 </template>
 
 <style scoped>
-
+.profile-input {
+  min-height: 146px;
+  resize: vertical;
+}
 </style>

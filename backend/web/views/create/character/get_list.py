@@ -25,10 +25,11 @@ class GetListCharacterView(APIView):
                     'profile': character.profile,
                     'photo': character.photo.url,
                     'background_image': character.background_image.url,
+                    'has_interview_experience': bool(character.interview_experience_text),
                     'author': {
                         'user_id': author.user_id,
                         'username': author.user.username,
-                        'photo': author.photo.url,
+                        'photo': author.photo_url,
                     }
                 })
             return Response({
@@ -37,7 +38,7 @@ class GetListCharacterView(APIView):
                     'user_id': user.id,
                     'username': user.username,
                     'profile': user_profile.profile,
-                    'photo': user_profile.photo.url,
+                    'photo': user_profile.photo_url,
                 },
                 'characters': characters,
             })
