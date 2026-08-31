@@ -11,3 +11,5 @@ backend/web/documents/data.txt
 backend/web/documents/lancedb_storage/
 backend/web/documents/interview_lancedb/
 frontend/public/vad/
+PROJECT_TECHNICAL_GUIDE_CN.md
+RAG_IMPLEMENTATION_PLAN_CN.md
