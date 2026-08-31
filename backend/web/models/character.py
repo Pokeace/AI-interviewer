@@ -33,6 +33,15 @@ class Voice(models.Model):
         return f"{self.name} - {self.voice_id} - {localtime(self.create_time).strftime('%Y-%m-%d %H:%M:%S')}"
 
 
+class InterviewRagStatus(models.TextChoices):
+    EMPTY = 'EMPTY', '无面经'
+    DISABLED = 'DISABLED', '检索已关闭'
+    PENDING = 'PENDING', '待建索引'
+    INDEXING = 'INDEXING', '索引中'
+    READY = 'READY', '可检索'
+    ERROR = 'ERROR', '索引失败'
+
+
 class Character(models.Model):
     author = models.ForeignKey(UserProfile, on_delete=models.CASCADE)
     name = models.CharField(max_length=50)
@@ -47,6 +56,17 @@ class Character(models.Model):
     )
     interview_experience_name = models.CharField(max_length=255, blank=True, default='')
     interview_experience_text = models.TextField(max_length=50000, blank=True, default='')
+    interview_rag_status = models.CharField(
+        max_length=16,
+        choices=InterviewRagStatus.choices,
+        default=InterviewRagStatus.EMPTY,
+    )
+    interview_rag_active_version = models.CharField(max_length=64, blank=True, default='')
+    interview_rag_pending_version = models.CharField(max_length=64, blank=True, default='')
+    interview_rag_chunk_count = models.PositiveIntegerField(default=0)
+    interview_rag_indexed_at = models.DateTimeField(blank=True, null=True)
+    interview_rag_error = models.TextField(max_length=2000, blank=True, default='')
+    interview_rag_embedding_model = models.CharField(max_length=100, blank=True, default='')
     create_time = models.DateTimeField(default=now)
     update_time = models.DateTimeField(default=now)
 

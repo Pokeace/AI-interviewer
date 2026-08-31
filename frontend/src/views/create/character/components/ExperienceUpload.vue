@@ -3,7 +3,9 @@ import {computed, ref, watch} from 'vue'
 
 const props = defineProps({
   existingName: {type: String, default: ''},
+  rag: {type: Object, default: null},
 })
+const emit = defineEmits(['rebuild'])
 
 const selectedFile = ref(null)
 const shouldRemove = ref(false)
@@ -18,6 +20,19 @@ const displayName = computed(() => {
   if (selectedFile.value) return selectedFile.value.name
   if (!shouldRemove.value) return props.existingName
   return ''
+})
+
+const ragStatusText = computed(() => {
+  if (!props.rag || !props.existingName) return ''
+  const labels = {
+    PENDING: '面经等待建立检索索引',
+    DISABLED: '面经检索功能当前已关闭',
+    INDEXING: '正在建立面经检索索引…',
+    READY: `面经索引已就绪 · ${props.rag.chunk_count || 0} 个片段`,
+    ERROR: '面经索引失败',
+    EMPTY: '当前没有面经索引',
+  }
+  return labels[props.rag.status] || ''
 })
 
 function chooseFile(event) {
@@ -78,6 +93,15 @@ defineExpose({
     </label>
 
     <button v-if="displayName" type="button" class="remove-file" @click="clearFile">移除当前面经</button>
+    <div
+      v-if="ragStatusText && !selectedFile && !shouldRemove"
+      class="rag-status"
+      :class="`is-${rag.status?.toLowerCase()}`"
+    >
+      <span>{{ ragStatusText }}</span>
+      <small v-if="rag.status === 'ERROR' && rag.error">{{ rag.error }}</small>
+      <button v-if="rag.status === 'ERROR'" type="button" @click="emit('rebuild')">重新建立索引</button>
+    </div>
     <p v-if="localError" class="file-error">{{ localError }}</p>
   </div>
 </template>
@@ -178,5 +202,42 @@ defineExpose({
   margin: 0;
   color: #c43232;
   font-size: 12px;
+}
+
+.rag-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  border-radius: 10px;
+  color: #475467;
+  background: #f2f4f7;
+  padding: 10px 12px;
+  font-size: 11px;
+}
+
+.rag-status.is-ready {
+  color: #067647;
+  background: #ecfdf3;
+}
+
+.rag-status.is-error {
+  color: #b42318;
+  background: #fef3f2;
+}
+
+.rag-status small {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+}
+
+.rag-status button {
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  color: inherit;
+  background: transparent;
+  padding: 0;
+  font-size: 11px;
+  cursor: pointer;
 }
 </style>

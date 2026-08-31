@@ -4,6 +4,7 @@ from rest_framework.permissions import IsAuthenticated
 
 from web.models.character import Character
 from web.views.utils.photo import remove_old_photo
+from web.documents.rag.indexing import clear_character_vectors
 
 
 class RemoveCharacterView(APIView):
@@ -12,10 +13,12 @@ class RemoveCharacterView(APIView):
         try:
             character_id = request.data['character_id']
             character = Character.objects.get(pk=character_id, author__user=request.user)
+            deleted_character_id = character.id
             remove_old_photo(character.photo)
             remove_old_photo(character.background_image)
             remove_old_photo(character.interview_experience_file)
             character.delete()
+            clear_character_vectors(deleted_character_id)
             return Response({
                 'result': 'success',
             })

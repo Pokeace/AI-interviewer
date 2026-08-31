@@ -17,6 +17,8 @@ from rest_framework.permissions import IsAuthenticated
 from web.models.friend import Friend, Message, SystemPrompt
 from web.views.friend.message.chat.graph import ChatGraph
 from web.views.friend.message.memory.update import update_memory
+from web.documents.rag.prompting import format_interview_context
+from web.documents.rag.retrieval import retrieve_for_friend
 
 
 class SSERenderer(BaseRenderer):
@@ -26,7 +28,7 @@ class SSERenderer(BaseRenderer):
         return data
 
 
-def add_system_prompt(state, friend):
+def add_system_prompt(state, friend, retrieved_chunks=None):
     msgs = state['messages']
     system_prompts = SystemPrompt.objects.filter(title='回复').order_by('order_number')
     prompt = (
@@ -41,12 +43,7 @@ def add_system_prompt(state, friend):
     for sp in system_prompts:
         prompt += sp.prompt
     prompt += f'\n【面试官设定】\n{friend.character.profile}\n'
-    if friend.character.interview_experience_text:
-        prompt += (
-            '\n【参考面经】\n'
-            f'{friend.character.interview_experience_text}\n'
-            '请吸收其中的岗位重点和真实问题，但不要透露或逐字复述资料来源。\n'
-        )
+    prompt += format_interview_context(retrieved_chunks or [])
     prompt += f'\n【候选人阶段性记录】\n{friend.memory or "暂无，先从自我介绍开始。"}\n'
     return {'messages': [SystemMessage(prompt)] + msgs}
 
@@ -83,7 +80,8 @@ class MessageChatView(APIView):
         inputs = {
             'messages': [HumanMessage(message)]
         }
-        inputs = add_system_prompt(inputs, friend)
+        retrieved_chunks = retrieve_for_friend(friend, message)
+        inputs = add_system_prompt(inputs, friend, retrieved_chunks)
         inputs = add_recent_messages(inputs, friend)
 
         response = StreamingHttpResponse(

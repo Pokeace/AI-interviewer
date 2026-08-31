@@ -7,6 +7,8 @@ from web.views.create.character.get_single import GetSingleCharacterView
 from web.views.create.character.remove import RemoveCharacterView
 from web.views.create.character.update import UpdateCharacterView
 from web.views.create.character.voice.get_list import GetVoiceList
+from web.views.create.character.rag.status import CharacterRagStatusView
+from web.views.create.character.rag.rebuild import RebuildCharacterRagView
 from web.views.friend.get_list import GetListFriendView
 from web.views.friend.get_or_create import GetOrCreateFriendView
 from web.views.friend.message.asr.asr import ASRView
@@ -36,6 +38,8 @@ urlpatterns = [
     path('api/create/character/get_single/', GetSingleCharacterView.as_view()),
     path('api/create/character/get_list/', GetListCharacterView.as_view()),
     path('api/create/character/voice/get_list/', GetVoiceList.as_view()),
+    path('api/create/character/rag/status/', CharacterRagStatusView.as_view()),
+    path('api/create/character/rag/rebuild/', RebuildCharacterRagView.as_view()),
 
     path('api/homepage/index/', HomepageIndexView.as_view()),
 

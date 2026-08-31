@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
+import os
 from pathlib import Path
 from dotenv import load_dotenv
 
@@ -166,3 +167,51 @@ CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
 ]
+
+
+def env_bool(name, default=False):
+    value = os.getenv(name)
+    if value is None:
+        return default
+    return value.strip().lower() in {'1', 'true', 'yes', 'on'}
+
+
+# 面经 RAG。开发环境默认同步建索引，不依赖 Redis；生产环境可开启 Celery。
+INTERVIEW_RAG_ENABLED = env_bool('INTERVIEW_RAG_ENABLED', True)
+INTERVIEW_RAG_ASYNC = env_bool('INTERVIEW_RAG_ASYNC', False)
+INTERVIEW_RAG_DB_URI = os.getenv(
+    'INTERVIEW_RAG_DB_URI',
+    str(BASE_DIR / 'web' / 'documents' / 'interview_lancedb'),
+)
+INTERVIEW_RAG_TABLE_NAME = os.getenv(
+    'INTERVIEW_RAG_TABLE_NAME',
+    'interview_experience_chunks',
+)
+INTERVIEW_RAG_EMBEDDING_MODEL = os.getenv(
+    'INTERVIEW_RAG_EMBEDDING_MODEL',
+    'text-embedding-v4',
+)
+INTERVIEW_RAG_EMBEDDING_DIMENSIONS = int(
+    os.getenv('INTERVIEW_RAG_EMBEDDING_DIMENSIONS', '1024')
+)
+INTERVIEW_RAG_EMBEDDING_BATCH_SIZE = int(
+    os.getenv('INTERVIEW_RAG_EMBEDDING_BATCH_SIZE', '10')
+)
+INTERVIEW_RAG_EMBEDDING_TIMEOUT = float(
+    os.getenv('INTERVIEW_RAG_EMBEDDING_TIMEOUT', '30')
+)
+INTERVIEW_RAG_RETRIEVAL_CANDIDATES = int(
+    os.getenv('INTERVIEW_RAG_RETRIEVAL_CANDIDATES', '12')
+)
+INTERVIEW_RAG_RETRIEVAL_TOP_K = int(
+    os.getenv('INTERVIEW_RAG_RETRIEVAL_TOP_K', '5')
+)
+INTERVIEW_RAG_MAX_CONTEXT_CHARS = int(
+    os.getenv('INTERVIEW_RAG_MAX_CONTEXT_CHARS', '4000')
+)
+
+# 仅在 INTERVIEW_RAG_ASYNC=true 时需要启动 Redis 和 Celery Worker。
+CELERY_BROKER_URL = os.getenv('CELERY_BROKER_URL', 'redis://127.0.0.1:6379/0')
+CELERY_RESULT_BACKEND = os.getenv('CELERY_RESULT_BACKEND', CELERY_BROKER_URL)
+CELERY_TASK_TRACK_STARTED = True
+CELERY_TASK_TIME_LIMIT = int(os.getenv('CELERY_TASK_TIME_LIMIT', '300'))

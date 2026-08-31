@@ -3,6 +3,7 @@ from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
 
 from web.models.character import Character, Voice
+from web.documents.rag.indexing import rag_status_payload
 
 
 class GetSingleCharacterView(APIView):
@@ -31,6 +32,7 @@ class GetSingleCharacterView(APIView):
                     'voice_id': character.voice.id,
                     'interview_experience_name': character.interview_experience_name,
                     'has_interview_experience': bool(character.interview_experience_text),
+                    'rag': rag_status_payload(character, include_error=True),
                 },
                 'voices': voices,
             })

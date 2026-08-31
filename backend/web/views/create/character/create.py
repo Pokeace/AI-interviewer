@@ -8,6 +8,7 @@ from web.documents.utils.interview_experience import (
     InterviewExperienceError,
     extract_interview_experience,
 )
+from web.documents.rag.indexing import request_character_index, rag_status_payload
 
 
 class CreateCharacterView(APIView):
@@ -49,7 +50,7 @@ class CreateCharacterView(APIView):
 
             voice = Voice.objects.get(id=voice_id)
 
-            Character.objects.create(
+            character = Character.objects.create(
                 author=user_profile,
                 name=name,
                 voice=voice,
@@ -62,8 +63,11 @@ class CreateCharacterView(APIView):
                 ),
                 interview_experience_text=interview_experience_text,
             )
+            if interview_experience_text:
+                character = request_character_index(character.id)
             return Response({
                 'result': 'success',
+                'rag': rag_status_payload(character, include_error=True),
             })
         except:
             return Response({

@@ -3,7 +3,7 @@ import Photo from "@/views/create/character/components/Photo.vue";
 import Name from "@/views/create/character/components/Name.vue";
 import Profile from "@/views/create/character/components/Profile.vue";
 import BackgroundImage from "@/views/create/character/components/BackgroundImage.vue";
-import {onMounted, ref, useTemplateRef} from "vue";
+import {onBeforeUnmount, onMounted, ref, useTemplateRef} from "vue";
 import {base64ToFile} from "@/js/utils/base64_to_file.js";
 import api from "@/js/http/api.js";
 import {useRoute, useRouter} from "vue-router";
@@ -20,7 +20,7 @@ const character = ref(null)
 const voices = ref([])
 const curVoiceId = ref(null)
 
-onMounted(async () => {
+async function loadCharacter() {
   try {
     const res = await api.get('/api/create/character/get_single/', {
       params: {
@@ -32,10 +32,59 @@ onMounted(async () => {
       character.value = data.character
       voices.value = data.voices
       curVoiceId.value = data.character.voice_id
+      startRagPolling()
     }
   } catch (err) {
   }
-})
+}
+
+let ragTimer = null
+
+function startRagPolling() {
+  const status = character.value?.rag?.status
+  if (!['PENDING', 'INDEXING'].includes(status) || ragTimer) return
+  ragTimer = window.setInterval(pullRagStatus, 2000)
+}
+
+function stopRagPolling() {
+  if (ragTimer) window.clearInterval(ragTimer)
+  ragTimer = null
+}
+
+async function pullRagStatus() {
+  if (!character.value) return
+  try {
+    const res = await api.get('/api/create/character/rag/status/', {
+      params: {character_id: characterId},
+    })
+    if (res.data.result === 'success') {
+      character.value.rag = res.data.rag
+      if (!['PENDING', 'INDEXING'].includes(res.data.rag.status)) stopRagPolling()
+    }
+  } catch (err) {
+    stopRagPolling()
+  }
+}
+
+async function handleRebuildRag() {
+  errorMessage.value = ''
+  try {
+    const res = await api.post('/api/create/character/rag/rebuild/', {
+      character_id: characterId,
+    })
+    if (res.data.result === 'success') {
+      character.value.rag = res.data.rag
+      startRagPolling()
+    } else {
+      errorMessage.value = res.data.result
+    }
+  } catch (err) {
+    errorMessage.value = err.response?.data?.result || '重新建立索引失败，请稍后重试'
+  }
+}
+
+onMounted(loadCharacter)
+onBeforeUnmount(stopRagPolling)
 
 const photoRef = useTemplateRef('photo-ref')
 const nameRef = useTemplateRef('name-ref')
@@ -145,7 +194,12 @@ async function handleUpdate() {
           <h2 class="display-type">面试场景配置</h2>
           <Voice ref="voice-ref" :voices="voices" :curVoiceId="curVoiceId" />
           <BackgroundImage ref="background-image-ref" :backgroundImage="character.background_image" />
-          <ExperienceUpload ref="experience-ref" :existingName="character.interview_experience_name" />
+          <ExperienceUpload
+            ref="experience-ref"
+            :existingName="character.interview_experience_name"
+            :rag="character.rag"
+            @rebuild="handleRebuildRag"
+          />
         </section>
 
         <div class="form-footer">

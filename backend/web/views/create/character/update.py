@@ -9,6 +9,11 @@ from web.documents.utils.interview_experience import (
     InterviewExperienceError,
     extract_interview_experience,
 )
+from web.documents.rag.indexing import (
+    deactivate_character_rag,
+    request_character_index,
+    rag_status_payload,
+)
 
 
 class UpdateCharacterView(APIView):
@@ -64,8 +69,14 @@ class UpdateCharacterView(APIView):
             character.profile = profile
             character.update_time = now()
             character.save()
+            if interview_experience_file:
+                character = request_character_index(character.id)
+            elif remove_interview_experience:
+                deactivate_character_rag(character)
+                character.refresh_from_db()
             return Response({
                 'result': 'success',
+                'rag': rag_status_payload(character, include_error=True),
             })
         except:
             return Response({
